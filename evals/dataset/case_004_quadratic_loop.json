@@ -1,0 +1,12 @@
+{
+  "id": "case_004_quadratic_loop",
+  "description": "O(n^2) duplicate detection that should be O(n) with a set",
+  "diff": "--- a/utils/dedupe.py\n+++ b/utils/dedupe.py\n@@ -1,2 +1,9 @@\n+def find_duplicates(items):\n+    duplicates = []\n+    for i in range(len(items)):\n+        for j in range(len(items)):\n+            if i != j and items[i] == items[j] and items[i] not in duplicates:\n+                duplicates.append(items[i])\n+    return duplicates\n",
+  "expected_findings": [
+    {
+      "category": "performance",
+      "min_severity": "medium",
+      "keywords": ["o(n^2)", "quadratic", "set", "complexity", "nested loop"]
+    }
+  ]
+}

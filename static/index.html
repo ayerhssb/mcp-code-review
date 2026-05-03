@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Agent Code Reviewer</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #21262d;
+    --border: #30363d;
+    --text: #c9d1d9;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --critical: #f85149;
+    --high: #ff7b72;
+    --medium: #d29922;
+    --low: #58a6ff;
+    --info: #8b949e;
+    --green: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
+    background: var(--surface);
+  }
+  h1 { margin: 0; font-size: 1.25rem; }
+  .subtitle { color: var(--text-dim); font-size: 0.85rem; margin-top: 0.25rem; }
+  main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+  .input-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  label { display: block; font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; }
+  textarea, input[type=text] {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 0.85rem;
+    resize: vertical;
+  }
+  textarea { min-height: 200px; }
+  textarea:focus, input:focus { outline: none; border-color: var(--accent); }
+  .button-row { display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+  button {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    padding: 0.6rem 1.2rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+  }
+  .stat-label { color: var(--text-dim); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-value { font-size: 1.25rem; font-weight: 600; margin-top: 0.25rem; }
+  .finding {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--info);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+  .finding.critical { border-left-color: var(--critical); }
+  .finding.high { border-left-color: var(--high); }
+  .finding.medium { border-left-color: var(--medium); }
+  .finding.low { border-left-color: var(--low); }
+  .finding-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .finding-title { font-weight: 600; font-size: 1rem; }
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge.critical { background: var(--critical); color: white; }
+  .badge.high { background: var(--high); color: var(--bg); }
+  .badge.medium { background: var(--medium); color: var(--bg); }
+  .badge.low { background: var(--low); color: var(--bg); }
+  .badge.info { background: var(--info); color: var(--bg); }
+  .badge.category { background: var(--surface-2); color: var(--text-dim); border: 1px solid var(--border); }
+  .file-path { color: var(--text-dim); font-family: "SF Mono", monospace; font-size: 0.8rem; margin-bottom: 0.5rem; }
+  .description { margin-bottom: 0.75rem; }
+  .suggestion {
+    background: var(--surface-2);
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    border-left: 3px solid var(--green);
+  }
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .verdict { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem; }
+  .verdict.approve { color: var(--green); }
+  .verdict.request_changes { color: var(--high); }
+  .verdict.comment { color: var(--medium); }
+  .loading { text-align: center; padding: 2rem; color: var(--text-dim); }
+  .error { background: rgba(248, 81, 73, 0.15); border: 1px solid var(--critical); padding: 1rem; border-radius: 6px; color: var(--high); }
+  .hidden { display: none; }
+  .agent-row { display: flex; gap: 1rem; align-items: center; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .agent-row:last-child { border-bottom: none; }
+  .agent-name { font-weight: 600; min-width: 110px; }
+  .agent-meta { color: var(--text-dim); font-size: 0.8rem; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>🤖 Multi-Agent Code Reviewer</h1>
+    <div class="subtitle">3 specialist agents + critic, powered by Claude & MCP</div>
+  </header>
+
+  <main>
+    <div class="input-card">
+      <div class="tabs">
+        <div class="tab active" data-tab="diff">Paste Diff</div>
+        <div class="tab" data-tab="pr">GitHub PR URL</div>
+      </div>
+
+      <div id="tab-diff" class="tab-pane active">
+        <label for="diff-input">Unified diff</label>
+        <textarea id="diff-input" placeholder="--- a/file.py
++++ b/file.py
+@@ -1,3 +1,5 @@
+ import os
++API_KEY = 'sk-hardcoded-secret'
++def login(user, pwd): ..."></textarea>
+        <div class="button-row">
+          <button id="btn-review-diff">Review Diff</button>
+          <button class="secondary" id="btn-load-sample">Load Sample (vulnerable code)</button>
+        </div>
+      </div>
+
+      <div id="tab-pr" class="tab-pane">
+        <label for="pr-input">GitHub PR URL</label>
+        <input type="text" id="pr-input" placeholder="https://github.com/owner/repo/pull/123">
+        <div class="button-row">
+          <button id="btn-review-pr">Review PR</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="loading" class="loading hidden">
+      <div>⏳ Running 3 agents in parallel + critic consolidation...</div>
+      <div style="margin-top: 0.5rem; font-size: 0.85rem;">Typical review takes 10-25 seconds</div>
+    </div>
+
+    <div id="error" class="error hidden"></div>
+
+    <div id="results" class="hidden">
+      <div class="summary">
+        <div class="verdict" id="verdict"></div>
+        <div id="summary-text"></div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <h3 style="margin-bottom: 0.5rem;">Agent Performance</h3>
+      <div class="input-card" style="padding: 0.5rem; margin-bottom: 1.5rem;" id="agent-table"></div>
+
+      <h3 style="margin-bottom: 0.5rem;">Findings</h3>
+      <div id="findings"></div>
+    </div>
+  </main>
+
+<script>
+const API_BASE = window.location.origin;
+
+const SAMPLE_DIFF = `--- a/auth.py
++++ b/auth.py
+@@ -1,3 +1,18 @@
+ import sqlite3
++import hashlib
++
++API_KEY = "sk-prod-9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c"
++
++def login(username, password):
++    conn = sqlite3.connect("users.db")
++    cursor = conn.cursor()
++    query = f"SELECT * FROM users WHERE username = '\${username}' AND password = '\${password}'"
++    cursor.execute(query)
++    user = cursor.fetchone()
++    hashed = hashlib.md5(password.encode()).hexdigest()
++    return user, hashed
++
++def get_user_orders(user_ids):
++    results = []
++    for uid in user_ids:
++        results.append(fetch_orders(uid))
++    return results
+`;
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+document.getElementById('btn-load-sample').onclick = () => {
+  document.getElementById('diff-input').value = SAMPLE_DIFF;
+};
+
+document.getElementById('btn-review-diff').onclick = async () => {
+  const diff = document.getElementById('diff-input').value.trim();
+  if (!diff) return alert('Paste a diff first');
+  await runReview({ diff });
+};
+
+document.getElementById('btn-review-pr').onclick = async () => {
+  const pr_url = document.getElementById('pr-input').value.trim();
+  if (!pr_url) return alert('Enter a PR URL');
+  await runReview({ pr_url });
+};
+
+async function runReview(payload) {
+  const loading = document.getElementById('loading');
+  const error = document.getElementById('error');
+  const results = document.getElementById('results');
+  loading.classList.remove('hidden');
+  error.classList.add('hidden');
+  results.classList.add('hidden');
+
+  try {
+    const r = await fetch(API_BASE + '/review', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!r.ok) {
+      const data = await r.json().catch(() => ({}));
+      throw new Error(data.detail || `HTTP ${r.status}`);
+    }
+    const data = await r.json();
+    renderResults(data);
+  } catch (e) {
+    error.textContent = '❌ ' + e.message;
+    error.classList.remove('hidden');
+  } finally {
+    loading.classList.add('hidden');
+  }
+}
+
+function renderResults(data) {
+  const verdict = document.getElementById('verdict');
+  verdict.className = 'verdict ' + data.overall_assessment;
+  const verdictText = {
+    approve: '✅ Approved',
+    request_changes: '⚠️ Changes Requested',
+    comment: '💬 Comments',
+  }[data.overall_assessment] || data.overall_assessment;
+  verdict.textContent = verdictText;
+
+  document.getElementById('summary-text').textContent = data.summary;
+
+  // Stats
+  const stats = data.stats || {};
+  const statsEl = document.getElementById('stats');
+  statsEl.innerHTML = '';
+  const statCards = [
+    ['Final Findings', stats.final_findings],
+    ['Raw Findings', stats.raw_findings],
+    ['Critic Dropped', stats.dropped_by_critic],
+    ['Latency', (stats.elapsed_sec || 0) + 's'],
+    ['Cost', '$' + (stats.total_cost_usd || 0).toFixed(5)],
+    ['Cache Read', stats.cache_read_tokens || 0],
+  ];
+  statCards.forEach(([label, value]) => {
+    const card = document.createElement('div');
+    card.className = 'stat-card';
+    card.innerHTML = `<div class="stat-label">${label}</div><div class="stat-value">${value ?? '-'}</div>`;
+    statsEl.appendChild(card);
+  });
+
+  // Agent table
+  const at = document.getElementById('agent-table');
+  at.innerHTML = '';
+  (data.agent_reports || []).forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'agent-row';
+    row.innerHTML = `
+      <div class="agent-name">${r.agent_name}</div>
+      <div>${r.findings ? r.findings.length : 0} findings</div>
+      <div class="agent-meta">${r.latency_sec}s · in:${r.input_tokens} out:${r.output_tokens} · $${r.cost_usd.toFixed(5)}</div>
+    `;
+    at.appendChild(row);
+  });
+
+  // Findings
+  const findingsEl = document.getElementById('findings');
+  findingsEl.innerHTML = '';
+  if (!data.findings || data.findings.length === 0) {
+    findingsEl.innerHTML = '<div class="summary" style="color: var(--text-dim);">No issues found 🎉</div>';
+  } else {
+    data.findings.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'finding ' + f.severity;
+      div.innerHTML = `
+        <div class="finding-header">
+          <div class="finding-title">${escapeHtml(f.title)}</div>
+          <div>
+            <span class="badge ${f.severity}">${f.severity}</span>
+            <span class="badge category">${f.category}</span>
+          </div>
+        </div>
+        <div class="file-path">📄 ${escapeHtml(f.file_path)}${f.line_start ? ':' + f.line_start : ''}</div>
+        <div class="description">${escapeHtml(f.description)}</div>
+        <div class="suggestion"><strong>💡 Fix:</strong> ${escapeHtml(f.suggestion)}</div>
+      `;
+      findingsEl.appendChild(div);
+    });
+  }
+
+  document.getElementById('results').classList.remove('hidden');
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text || '';
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>

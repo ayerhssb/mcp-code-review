@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.git/
+.venv/
+venv/
+evals/results/
+.idea/
+.vscode/
+README.md
+ROADMAP.md
+ARCHITECTURE.md
+*.zip

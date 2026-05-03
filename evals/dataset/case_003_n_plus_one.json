@@ -1,0 +1,12 @@
+{
+  "id": "case_003_n_plus_one",
+  "description": "Classic N+1 query pattern in loop",
+  "diff": "--- a/api/orders.py\n+++ b/api/orders.py\n@@ -1,5 +1,12 @@\n from db import session\n from models import User, Order\n+\n+def get_user_order_summary(user_ids):\n+    summaries = []\n+    for uid in user_ids:\n+        user = session.query(User).filter_by(id=uid).first()\n+        orders = session.query(Order).filter_by(user_id=uid).all()\n+        summaries.append({'user': user.name, 'order_count': len(orders)})\n+    return summaries\n",
+  "expected_findings": [
+    {
+      "category": "performance",
+      "min_severity": "medium",
+      "keywords": ["n+1", "query", "loop", "join", "batch", "in_("]
+    }
+  ]
+}

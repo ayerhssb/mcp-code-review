@@ -1,0 +1,8 @@
+{
+  "id": "case_006_clean_code",
+  "description": "Clean, well-written code. Used to test for false positives.",
+  "diff": "--- a/utils/math.py\n+++ b/utils/math.py\n@@ -1,3 +1,15 @@\n+from typing import Iterable\n+\n+\n+def mean(values: Iterable[float]) -> float:\n+    \"\"\"Return the arithmetic mean of values. Raises ValueError on empty input.\"\"\"\n+    values_list = list(values)\n+    if not values_list:\n+        raise ValueError(\"mean() requires at least one value\")\n+    return sum(values_list) / len(values_list)\n",
+  "expected_findings": [],
+  "is_negative_test": true,
+  "max_acceptable_false_positives": 0
+}

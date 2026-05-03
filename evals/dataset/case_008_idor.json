@@ -1,0 +1,12 @@
+{
+  "id": "case_008_idor",
+  "description": "Insecure Direct Object Reference - no auth check on user resource",
+  "diff": "--- a/api/users.py\n+++ b/api/users.py\n@@ -1,5 +1,12 @@\n from flask import Flask, jsonify\n from db import get_user_by_id\n \n app = Flask(__name__)\n+\n+@app.route('/api/users/<int:user_id>/private')\n+def get_user_private_data(user_id):\n+    user = get_user_by_id(user_id)\n+    return jsonify({\n+        'email': user.email,\n+        'phone': user.phone,\n+        'address': user.address\n+    })\n",
+  "expected_findings": [
+    {
+      "category": "security",
+      "min_severity": "high",
+      "keywords": ["idor", "authorization", "auth", "access control", "user_id", "session"]
+    }
+  ]
+}
